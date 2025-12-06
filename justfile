@@ -1,37 +1,49 @@
 BUILD_DIR := "build"
-BINARY_NAME := "clay-components"
+BINARY := "clay-components"
 PUBLIC_DIR := "public"
-CMAKE_TOOLCHAIN_FILE := "mingw-w64-toolchain.cmake"
+TOOLCHAIN_FILE := env_var('PWD') + "/.build/mingw-w64-toolchain.cmake"
 BUILD_TYPE := "Release"
 export EM_CACHE := env_var('HOME') + '/.cache/emscripten'
 
 default:
-	just -l
+	@just -l
 
 setup:
 	nix run .#setup
 
-build:
-	mkdir -p {{BUILD_DIR}}/windows
-	cmake -S . -B {{BUILD_DIR}}/windows -DCMAKE_TOOLCHAIN_FILE={{CMAKE_TOOLCHAIN_FILE}} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TYPE={{BUILD_TYPE}} -DCMAKE_SYSTEM_NAME=Windows
-	cmake --build ./{{BUILD_DIR}}/windows
-	cp {{BUILD_DIR}}/windows/compile_commands.json {{BUILD_DIR}}/compile_commands.json
+build-raylib:
+	@mkdir -p {{BUILD_DIR}}/windows/raylib/install
+	@cmake -G Ninja -S deps/raylib -B {{BUILD_DIR}}/windows/raylib \
+		-DCMAKE_INSTALL_PREFIX={{BUILD_DIR}}/windows/raylib/install \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_EXAMPLES=OFF \
+		-DCMAKE_TOOLCHAIN_FILE={{TOOLCHAIN_FILE}} \
+		-DCMAKE_BUILD_TYPE={{BUILD_TYPE}}
+	@cmake --build ./{{BUILD_DIR}}/windows/raylib
+	@cmake --install ./{{BUILD_DIR}}/windows/raylib
 
-runw: build
-	wine {{BUILD_DIR}}/windows/{{BINARY_NAME}}.exe
-run: build
-	{{BUILD_DIR}}/windows/{{BINARY_NAME}}.exe
+build: build-raylib
+	ninja -f .build/windows.ninja
 
-build-web:
-	mkdir -p {{BUILD_DIR}}/web
-	emcmake cmake -S . -B {{BUILD_DIR}}/web -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TYPE={{BUILD_TYPE}}
-	cmake --build ./{{BUILD_DIR}}/web
-	cp {{BUILD_DIR}}/web/compile_commands.json {{BUILD_DIR}}/compile_commands.json
+build-raylib-web:
+	@mkdir -p {{BUILD_DIR}}/web/raylib/install
+	@emcmake cmake -G Ninja -S deps/raylib -B {{BUILD_DIR}}/web/raylib \
+		-DCMAKE_INSTALL_PREFIX={{BUILD_DIR}}/web/raylib/install \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_EXAMPLES=OFF \
+		-DCMAKE_BUILD_TYPE={{BUILD_TYPE}}
+	@cmake --build ./{{BUILD_DIR}}/web/raylib
+	@cmake --install ./{{BUILD_DIR}}/web/raylib
+
+build-web: build-raylib-web
+	ninja -f .build/web.ninja
 	mkdir -p {{BUILD_DIR}}/public
-	cp {{BUILD_DIR}}/web/{{BINARY_NAME}}.* {{BUILD_DIR}}/public/
+	cp {{BUILD_DIR}}/web/{{BINARY}}.* {{BUILD_DIR}}/public/
 	cp -r {{PUBLIC_DIR}}/* {{BUILD_DIR}}/public/
+
 serve: build-web
 	live-server {{BUILD_DIR}}/public --port=3000
 
-fmt:
-    find src include -regex '.*\.\(cpp\|hpp\)' | xargs clang-format -i
+clean:
+	rm -rf .ninja_log
+	rm- rf build

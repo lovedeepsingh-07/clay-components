@@ -1,0 +1,32 @@
+build_dir = build/windows
+binary = clay-components
+c_flags = -Wall
+link_flags = -static -lgdi32 -lwinmm -static-libgcc -static-libstdc++
+includes = -Iinclude -Iexternal/include -I${build_dir}/raylib/install/include
+links = -L${build_dir}/raylib/install/lib
+libs = -lraylib
+
+rule cc
+    depfile = $out.d
+    command = x86_64-w64-mingw32-g++ -std=c++23 -O3 -MD -MF $out.d ${includes} ${c_flags} -c $in -o $out
+rule link
+    command = x86_64-w64-mingw32-g++ $in ${links} ${libs} ${link_flags} -o $out
+
+build ${build_dir}/obj/external/src/clay_raylib.o: cc external/src/clay_raylib.cpp
+
+build ${build_dir}/obj/src/dashboard/body/body.o: cc src/dashboard/body/body.cpp
+build ${build_dir}/obj/src/dashboard/body/navbar.o: cc src/dashboard/body/navbar.cpp
+build ${build_dir}/obj/src/dashboard/body/navbar_button.o: cc src/dashboard/body/navbar_button.cpp
+build ${build_dir}/obj/src/dashboard/body/table.o: cc src/dashboard/body/table.cpp
+build ${build_dir}/obj/src/dashboard/sidebar/body.o: cc src/dashboard/sidebar/body.cpp
+build ${build_dir}/obj/src/dashboard/sidebar/footer.o: cc src/dashboard/sidebar/footer.cpp
+build ${build_dir}/obj/src/dashboard/sidebar/header.o: cc src/dashboard/sidebar/header.cpp
+build ${build_dir}/obj/src/dashboard/sidebar/sidebar.o: cc src/dashboard/sidebar/sidebar.cpp
+build ${build_dir}/obj/src/dashboard/sidebar/sidebar_dropdown.o: cc src/dashboard/sidebar/sidebar_dropdown.cpp
+build ${build_dir}/obj/src/dashboard/context_menu.o: cc src/dashboard/context_menu.cpp
+build ${build_dir}/obj/src/dashboard/dashboard.o: cc src/dashboard/dashboard.cpp
+build ${build_dir}/obj/src/layout_engine.o: cc src/layout_engine.cpp
+build ${build_dir}/obj/src/main.o: cc src/main.cpp
+build ${build_dir}/obj/src/utils.o: cc src/utils.cpp
+
+build ${build_dir}/${binary}: link ${build_dir}/obj/external/src/clay_raylib.o ${build_dir}/obj/src/dashboard/body/body.o ${build_dir}/obj/src/dashboard/body/navbar.o ${build_dir}/obj/src/dashboard/body/navbar_button.o ${build_dir}/obj/src/dashboard/body/table.o ${build_dir}/obj/src/dashboard/sidebar/body.o ${build_dir}/obj/src/dashboard/sidebar/footer.o ${build_dir}/obj/src/dashboard/sidebar/header.o ${build_dir}/obj/src/dashboard/sidebar/sidebar.o ${build_dir}/obj/src/dashboard/sidebar/sidebar_dropdown.o ${build_dir}/obj/src/dashboard/context_menu.o ${build_dir}/obj/src/dashboard/dashboard.o ${build_dir}/obj/src/layout_engine.o ${build_dir}/obj/src/main.o ${build_dir}/obj/src/utils.o

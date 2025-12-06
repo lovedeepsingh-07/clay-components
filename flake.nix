@@ -3,32 +3,35 @@
   inputs = {
     nixpkgs.url =
       "github:nixos/nixpkgs/f898cbfddfab52593da301a397a17d0af801bbc";
-    flake-utils.url = "github:numtide/flake-utils";
+    flake-utils.url =
+      "github:numtide/flake-utils/11707dc2f618dd54ca8739b309ec4fc024de578b";
   };
-  outputs = { nixpkgs, flake-utils, ... }:
-    flake-utils.lib.eachDefaultSystem (system:
+  outputs = { ... }@inputs:
+    inputs.flake-utils.lib.eachDefaultSystem (system:
       let
-        overlays = [ ];
-        pkgs = import nixpkgs { inherit system overlays; };
+        pkgs = import inputs.nixpkgs {
+          inherit system;
+          overlays = [ ];
+        };
+        cross-pkgs = pkgs.pkgsCross.mingwW64;
         deps = import ./deps.nix { inherit pkgs; };
         build-deps =
-          [ pkgs.emscripten pkgs.nodejs pkgs.cmake pkgs.python3 ];
-      in
-      {
-        formatter = pkgs.nixpkgs-fmt;
-        devShell = pkgs.mkShell {
-          packages = [
-            pkgs.just
-            pkgs.pkgsCross.mingwW64.buildPackages.gcc
-            pkgs.clang-tools
-			pkgs.live-server
-          ] ++ build-deps;
+          [ pkgs.emscripten pkgs.nodejs pkgs.cmake pkgs.python3 pkgs.ninja ];
+      in {
+        formatter = pkgs.nixfmt-classic;
+        devShells.default = cross-pkgs.mkShell {
+          nativeBuildInputs =
+            [ pkgs.just pkgs.pkg-config pkgs.clang-tools pkgs.live-server ]
+            ++ build-deps;
+          buildInputs = [ cross-pkgs.windows.pthreads ];
+          shellHook = "zsh";
         };
         packages.default = pkgs.stdenv.mkDerivation {
           name = "clay-components";
           src = ./.;
           nativeBuildInputs = build-deps;
-          configurePhase = "true"; # this is to prevent cmake from running automatically
+          configurePhase =
+            "true"; # this is to prevent cmake from running automatically
           buildPhase = ''
             export EM_CACHE="$(pwd)/.emcache"
             mkdir -p $EM_CACHE
@@ -44,7 +47,7 @@
             cp -r public/* $out/bin/
           '';
         };
-        apps.setup = flake-utils.lib.mkApp {
+        apps.setup = inputs.flake-utils.lib.mkApp {
           drv = pkgs.writeShellApplication {
             name = "setup";
             runtimeInputs = [ ];
