@@ -1,3 +1,5 @@
-# clay-components
+# clay-components (proof of concept)
 
-> checkout the project at <a>https://clay-components.pages.dev/</a>
+- [https://clay-components.pages.dev/](https://clay-components.pages.dev/)
+
+Component based UI system for the web entirely using C++
